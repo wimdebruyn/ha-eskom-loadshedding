@@ -5,7 +5,7 @@ NAME = "Eskom Loadshedding Interface"
 DEVICE_NAME = "Loadshedding"
 DOMAIN = "eskom_loadshedding"
 DOMAIN_DATA = f"{DOMAIN}_data"
-VERSION = "1.1.3"
+VERSION = "1.2.0-dev0"
 
 ISSUE_URL = "https://github.com/swartjean/ha-eskom-loadshedding/issues"
 
@@ -23,6 +23,14 @@ PLATFORMS = [SENSOR, CALENDAR]
 CONF_ENABLED = "enabled"
 CONF_SCAN_PERIOD = "scan_period"
 CONF_API_KEY = "api_key"
+CONF_STATUS_API_VERSION = "status_api_version"
+CONF_AREA_API_VERSION = "area_api_version"
+CONF_V3_AREA_ID = "v3_area_id"
+CONF_SCHEDULE_ID = "schedule_id"
+CONF_AREA_NAME = "area_name"
+CONF_AREA_REGION = "area_region"
+API_V2 = "v2"
+API_V3 = "v3"
 
 # Defaults
 DEFAULT_SCAN_PERIOD = 7200
@@ -38,6 +46,7 @@ NATIONAL_STATUS_AREA_ID = "eskom"
 CAPE_TOWN_STATUS_AREA_ID = "capetown"
 LOCAL_STATUS_ID = "local"
 QUOTA_ID = "api_quota"
+FORECAST_ID = "forecast"
 
 # Entity Names
 LOCAL_EVENTS_NAME = "Local Events"
@@ -46,9 +55,11 @@ NATIONAL_SATUS_NAME = "National Status"
 CAPE_TOWN_STATUS_NAME = "Cape Town Status"
 LOCAL_STATUS_NAME = "Local Status"
 QUOTA_NAME = "API Quota"
+FORECAST_NAME = "Forecast"
 
 # API
 BASE_API_URL = "https://developer.sepush.co.za/business/2.0"
+V3_BASE_API_URL = "https://developer.sepush.co.za/business/3.0"
 REQUEST_TIMEOUT_S = 10
 
 STARTUP_MESSAGE = f"""

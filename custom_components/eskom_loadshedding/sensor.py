@@ -19,6 +19,8 @@ from .const import (
     QUOTA_ID,
     QUOTA_NAME,
     QUOTA_SENSOR_ICON,
+    FORECAST_ID,
+    FORECAST_NAME,
     STATUS_SENSOR_ICON,
 )
 from .entity import EskomEntity
@@ -54,6 +56,12 @@ async def async_setup_entry(hass, entry, async_add_devices):
                 entry,
                 sensor_id=QUOTA_ID,
                 friendly_name=QUOTA_NAME,
+            ),
+            LoadsheddingForecastSensor(
+                coordinator,
+                entry,
+                sensor_id=FORECAST_ID,
+                friendly_name=FORECAST_NAME,
             ),
         ]
     )
@@ -117,8 +125,11 @@ class LoadsheddingStatusSensor(EskomEntity, SensorEntity):
         )
 
         # Convert time strings to datetimes:
-        time_format = "%Y-%m-%dT%H:%M:%S.%f%z"
-        time_updated = datetime.strptime(stage_updated, time_format)
+        time_updated = None
+        if stage_updated:
+            time_format = "%Y-%m-%dT%H:%M:%S.%f%z"
+            time_updated = datetime.strptime(stage_updated, time_format)
+
         return {
             "Area Name": area_name,
             "Time Updated": time_updated,
@@ -182,8 +193,8 @@ class LoadsheddingAreaInfoSensor(EskomEntity, SensorEntity):
             currently_loadshedding = next_event_start <= current_time <= next_event_end
 
         return {
-            "Area": info["name"],
-            "Region": info["region"],
+            "Area": info.get("name"),
+            "Region": info.get("region"),
             "Currently Loadshedding": currently_loadshedding,
         }
 
@@ -213,7 +224,9 @@ class LoadsheddingAPIQuotaSensor(EskomEntity, SensorEntity):
     def native_value(self):
         """Return the native value of the sensor."""
         # Return the number of API calls remaining as the native sensor value
-        allowance = self.coordinator.data.get("allowance", {}).get("allowance", {})
+        # ("allowance" can legitimately be None on full-v3 cycles whose
+        # responses carried no ratelimit headers)
+        allowance = (self.coordinator.data.get("allowance") or {}).get("allowance", {})
 
         if allowance:
             return int(allowance["limit"]) - int(allowance["count"])
@@ -228,13 +241,80 @@ class LoadsheddingAPIQuotaSensor(EskomEntity, SensorEntity):
     @property
     def extra_state_attributes(self):
         # Gather data from coordinator
-        allowance = self.coordinator.data.get("allowance", {}).get("allowance", {})
+        wrapper = self.coordinator.data.get("allowance") or {}
+        allowance = wrapper.get("allowance", {})
 
         if allowance:
-            return {
+            attributes = {
                 "Remaining": int(allowance["limit"]) - int(allowance["count"]),
                 "Count": int(allowance["count"]),
                 "Limit": int(allowance["limit"]),
                 "Type": allowance["type"],
             }
+            if wrapper.get("source"):
+                attributes["Source"] = wrapper["source"]
+            return attributes
         return None
+
+
+class LoadsheddingForecastSensor(EskomEntity, SensorEntity):
+    """Sensor for loadshedding forecast events."""
+
+    _attr_has_entity_name = True
+
+    def __init__(self, coordinator, config_entry, sensor_id, friendly_name: str):
+        """Initialize."""
+        self.sensor_id = sensor_id
+        self.friendly_name = friendly_name
+        super().__init__(coordinator, config_entry)
+
+    @property
+    def unique_id(self):
+        """Return a unique ID to use for this entity."""
+        return f"{self.config_entry.entry_id}-{self.sensor_id}"
+
+    @property
+    def name(self):
+        """Return the friendly name of the sensor."""
+        return self.friendly_name
+
+    @property
+    def native_value(self):
+        """Return number of upcoming events."""
+        events = self._get_events()
+        return len(events) if events else 0
+
+    @property
+    def icon(self):
+        """Return the icon of the sensor."""
+        return "mdi:calendar-clock"
+
+    def _extract_stage_int(self, note):
+        """Extract integer stage from note like Stage 6."""
+        match = re.search(r"\d+", note or "0")
+        return int(match.group()) if match else 0
+
+    @property
+    def extra_state_attributes(self):
+        """Return forecast array matching load_shedding format."""
+        events = self._get_events()
+        if not events:
+            return {"forecast": []}
+
+        forecast = []
+        for event in events:
+            forecast.append(
+                {
+                    "stage": self._extract_stage_int(event.get("note")),
+                    "start_time": event.get("start"),
+                    "end_time": event.get("end"),
+                }
+            )
+        return {"forecast": forecast}
+
+    def _get_events(self):
+        """Get events from coordinator data."""
+        if not self.coordinator.data:
+            return []
+        area_info = self.coordinator.data.get("area_information", {})
+        return area_info.get("events", [])

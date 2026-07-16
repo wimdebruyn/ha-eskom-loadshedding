@@ -28,13 +28,20 @@
     },
     "options": {
         "error": {
-            "auth": "The API key provided is not valid."
+            "auth": "The API key provided is not valid.",
+            "bad_schedule_id": "Schedule ID not recognized by the v3 API."
         },
         "step": {
             "user": {
                 "data": {
                     "api_key": "API Key",
                     "scan_period": "Scan Period (s)",
+                    "status_api_version": "Status API version",
+                    "area_api_version": "Area API version",
+                    "schedule_id": "Schedule ID (v3)",
+                    "v3_area_id": "v3 area ID",
+                    "area_name": "Area name",
+                    "area_region": "Area region",
                     "sensor": "Enable Sensors",
                     "calendar": "Enable Calendars"
                 }
