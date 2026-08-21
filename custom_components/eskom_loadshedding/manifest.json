@@ -6,9 +6,9 @@
   ],
   "config_flow": true,
   "dependencies": [],
-  "documentation": "https://github.com/swartjean/ha-eskom-loadshedding",
+  "documentation": "https://github.com/wimdebruyn/ha-eskom-loadshedding",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/swartjean/ha-eskom-loadshedding/issues",
+  "issue_tracker": "https://github.com/wimdebruyn/ha-eskom-loadshedding/issues",
   "requirements": [],
   "version": "2.0.0"
 }
